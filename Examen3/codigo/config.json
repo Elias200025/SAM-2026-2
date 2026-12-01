@@ -1,0 +1,30 @@
+{
+ "kappa_a": 10000.0,
+ "kappa_param": 30,
+ "P0_sd": 0.25,
+ "x0": [
+  -25.0,
+  -25.0,
+  -20.45
+ ],
+ "N_particulas": [
+  200,
+  1000
+ ],
+ "umbral_log_verosimilitud": -50.0,
+ "criterio": "menor kappa_a y kappa_p con cobertura media >= 95 % y >= 90 % por semilla en desarrollo",
+ "semillas_desarrollo": [
+  101,
+  102,
+  103,
+  104,
+  105
+ ],
+ "semillas_prueba": [
+  201,
+  202,
+  203,
+  204,
+  205
+ ]
+}

@@ -1,0 +1,13 @@
+Escenario,Método,Dentro %,FA,Om.,Indet. aux %,FA aux,Om. aux,Tray. fuera aux,Demora aux min
+Nominal,Ingenuo RTD,100.0,0,0,39.1,398,0,0,--
+Nominal,KF,100.0,0,0,0.0,0,0,0,--
+Nominal,PF 1000,100.0,0,0,0.0,0,0,0,--
+Puerta oculta,Ingenuo RTD,100.0,0,0,39.1,398,0,0,--
+Puerta oculta,KF,100.0,0,0,0.0,0,0,0,--
+Puerta oculta,PF 1000,100.0,0,0,0.0,0,0,0,--
+Pérdida,Ingenuo RTD,100.0,0,0,39.4,392,0,0,--
+Pérdida,KF,100.0,0,0,0.0,0,0,0,--
+Pérdida,PF 1000,100.0,0,0,0.0,0,0,0,--
+Falla,Ingenuo RTD,98.8,120,0,32.2,2202,4216,5,0.0
+Falla,KF,100.0,0,0,28.4,189,0,5,11.6
+Falla,PF 1000,100.0,0,0,31.3,0,7,5,15.4

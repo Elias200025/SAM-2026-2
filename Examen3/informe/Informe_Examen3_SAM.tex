@@ -1,0 +1,145 @@
+% =====================================================================
+%  Examen 3 · Sistemas Avanzados de Medición · UTP 2026-2
+%  Estimación de la temperatura del medicamento: Kalman lineal y partículas
+%  Compilar con pdfLaTeX (Overleaf). Figuras en ./figuras, tablas en ./tablas
+% =====================================================================
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.7cm,top=1.5cm,bottom=1.6cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage[section]{placeins}
+\usepackage{titlesec}
+\sisetup{output-decimal-marker={,},group-separator={.}}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titlespacing*{\section}{0pt}{6pt}{3pt}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{2pt}
+\makeatletter\newcommand{\tabla}[1]{\@@input tablas/#1.tex }\makeatother
+\newcommand{\pend}[1]{\textcolor{red}{[#1]}}
+\newcommand{\integrantes}{Elias Escobar Pereira \pend{Integrante 2} \pend{Integrante 3}}
+\newcommand{\repo}{\url{https://github.com/Elias200025/SAM-2026-2/tree/examen-3}}
+\newcommand{\commit}{\pend{ID del commit entregado}}
+\newcommand{\video}{\pend{Enlace YouTube (No listado)}}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Estimación de la temperatura del medicamento en un congelador:\\ Kalman lineal frente a filtro de partículas}\\[3pt]
+{\small Examen 3 · Sistemas Avanzados de Medición · Maestría en Ingeniería Eléctrica · UTP 2026-2}\\[2pt]
+{\small \integrantes}\\[1pt]
+{\footnotesize Repositorio (rama \texttt{examen-3}): \repo\quad Commit: \commit\quad Video: \video}
+\end{center}
+
+\noindent\textbf{Resumen.} Con el \emph{Simulador de referencia para el examen 3} (elección declarada, sin modificar; procedencia: material del curso SAM 2026-2) se estimó la temperatura del producto $T_p$, que no se mide, a partir del aire (RTD y NTC reconstruidas) y de la pared. Se comparan un Kalman lineal (KF, forma de Joseph) y un filtro de partículas \emph{bootstrap} (PF, $N=200$ y $1000$) con el mismo modelo, las mismas $Q_k$ y $R$ y las mismas señales, en cuatro escenarios y con semillas de prueba 201–205. El KF obtiene RMSE de \SIrange{0,12}{0,21}{\celsius} frente a \SI{0,76}{}–\SI{2,53}{\celsius} de la lectura ingenua del aire. Su intervalo del 95\,\% mide \SIrange{0,58}{0,70}{\celsius} (meta $\le\SI{2}{\celsius}$ cumplida al 100\,\%), con cobertura de 100\,\% en tres escenarios y 87,7\,\% en la falla. El PF alcanza un RMSE comparable (\SIrange{0,16}{0,19}{\celsius}), pero sus intervalos se estrechan por empobrecimiento de partículas y cubren sólo 55–78\,\%. Se recomienda el KF.
+
+\section{Información disponible, modelo y observabilidad}
+Se separan cuatro módulos: \emph{simulación} (el simulador corre como proceso aparte y escribe CSV), \emph{adquisición} (lectura de $t$, $q_c$, $T_e$, $z_k$ y, sólo en el escenario nominal, la puerta), \emph{filtros} y \emph{evaluación}, que es el único módulo que abre el archivo de verdad. Ningún filtro usa $T_p$ verdadero, la puerta oculta ni los parámetros sorteados. Estado $x_k=[T_a,T_p,T_w]^\mathsf{T}$, entrada $u=[q_c,T_e]^\mathsf{T}$, $z_k=Hx_k+v_k$ con $H=[1\,0\,0;\,1\,0\,0;\,0\,0\,1]$. Con $A(d)$ y $B(d)$ de la separata y entrada constante en el intervalo, la discretización exacta se obtiene sin invertir $A$ mediante
+\begin{equation}
+\exp\!\left(\begin{bmatrix}A(d)&B(d)\\0&0\end{bmatrix}\Delta t\right)=\begin{bmatrix}F_k&B_{\Delta,k}\\0&I\end{bmatrix},\qquad \Delta t=\SI{10}{\second},
+\end{equation}
+que da, para puerta cerrada, $\operatorname{diag}(F)=(0{,}9816;\,0{,}99950;\,0{,}99709)$ y $F_{ap}=4{,}95\times10^{-3}$. Las matrices se guardan en caché para $d\in\{0,\tfrac12,1\}$. En el escenario nominal $d$ es el promedio de la puerta informada en los extremos del intervalo; en los demás se usa el modo cerrado. El simulador fija $q_c$ en el instante de muestreo, pero el termostato puede conmutar dentro de los 10\,s: si $q_{k-1}\neq q_k$ se usa la entrada media ($0{,}55q_{k-1}+0{,}45q_k$) y la varianza residual de la energía, $(250\cdot\operatorname{DE}\{1..10\}/C_a)^2=\SI{0,014}{\celsius\squared}$, se suma a $Q_{aa}$. La convergencia del simulador se comprobó con \texttt{--dt 0.5}: $|\Delta T_p|\le\SI{0,002}{\celsius}$ (en el aire se llega a \SI{0,3}{\celsius} sólo por el desfase del termostato).
+
+\textbf{Observabilidad.} La matriz $\mathcal O=[H;HF;HF^2]$ tiene rango 3, así que $T_p$ es observable, pero su menor valor singular es 0,010 frente a 2,4 y 1,7. $T_p$ sólo se infiere a través del balance del aire ($G_{ap}=3$\,W/K contra $C_a=6000$\,J/K): rango completo no garantiza precisión. Si la estimación confía en ese balance, cualquier sesgo de medición o error de $\pm10\,\%$ en $C$ y $G$ se amplifica en $T_p$ por $(G_{aw}+G_{ap}+G_s)/G_{ap}\approx3{,}7$.
+
+\textbf{Estado inicial.} La separata fija $x_0=[-25,-25,-20{,}45]$\,\si{\celsius} y se usa $P_0=0{,}25^2I$\,\si{\celsius\squared} como margen conservador.
+
+\textbf{$R$ por propagación.} Se propagó la cadena nominal (tolerancias, sesgos uniformes $\pm0{,}3$\,\si{\celsius}, ruido antes de la conversión, ADC de 16 bits) con $2\times10^5$ realizaciones a \SI{-25}{\celsius}, separando la parte blanca por muestra de la sistemática, constante en cada trayectoria (Tabla~\ref{tab:R}). $R$ sólo contiene la parte blanca, porque el filtro supone errores independientes entre muestras. La parte sistemática $\Sigma_b$ no puede estimarse (el sesgo común del aire no es observable sin referencia), así que se trata como parámetro \emph{consider}: se propaga la sensibilidad $D_k=\partial\hat x_k/\partial b$ con $D_k^-=F D_{k-1}$, $D_k=(I-K_kH)D_k^-+K_kE_k$, y el intervalo de $T_p$ es $\hat T_p\pm1{,}96\sqrt{P_{pp}+D_{p}\Sigma_bD_p^\mathsf{T}}$. Las covarianzas cruzadas RTD–NTC sistemáticas son despreciables ($-7\times10^{-5}$).
+
+\begin{table}[!htb]
+\centering\small
+\begin{minipage}[t]{0.37\linewidth}\centering
+\caption{Desviaciones de medición (\si{\celsius}).}\label{tab:R}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Canal & Blanca & Sistem. & Total\\\midrule
+\tabla{t1_R}
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.6\linewidth}\centering
+\caption{Ajuste de $Q$ sólo con desarrollo (101–105), $\kappa_p=30$; peor escenario.}\label{tab:aj}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$\kappa_a$ & $\kappa_p$ & Cob. media & Cob. semilla & Ancho & RMSE & NIS & Cumple\\\midrule
+\tabla{t2_ajuste_resumen}
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\textbf{$Q_k$ justificada.} Las capacidades y conductancias reales difieren hasta $\pm10\,\%$ de las nominales. Con $\sigma_r^2=2(0{,}1/\sqrt3)^2$, el error de predicción por muestra es $\sigma_r^2(f_i\Delta t)^2$, donde $f=Ax+Bu$ se evalúa en el estado estimado (la matriz cambia de valor muestra a muestra, pero el filtro sigue siendo lineal). Ese error no es blanco: se repite en todas las muestras de la trayectoria. Su equivalente blanco es $\kappa=2\tau_c/\Delta t$, donde $\tau_c$ es el tiempo de correlación. A esto se suman la conmutación del termostato, un piso numérico y, en puerta oculta, el ruido equivalente de las aperturas no informadas: $\lambda\Delta t\,E[(G_d(T_e-T_a)D/C_a)^2]$, con $\lambda=0{,}5$/h y $D\sim U(20,90)$\,s. Los factores $(\kappa_a,\kappa_p)$ se eligieron \emph{sólo con desarrollo}, con un criterio fijado de antemano: el menor $\kappa_a$, y luego el menor $\kappa_p$, con cobertura media de $T_p$ $\ge95\,\%$ y $\ge90\,\%$ por semilla en los cuatro escenarios. Resultó $\kappa_a=10^4$ ($\tau_c\approx14$\,h, del orden del horizonte, coherente con un error paramétrico constante) y $\kappa_p=30$; la configuración se cerró en \texttt{config.json} antes de abrir prueba (Tabla~\ref{tab:aj}). Con $\kappa_a$ pequeño el filtro confía en el balance del aire y la cobertura cae hasta 2\,\%. Ese fue el error principal detectado en desarrollo y corregido.
+
+\section{Filtros implementados}
+\textbf{KF.} Se aplican la predicción y la actualización de la guía con ganancia $K=PH^\mathsf{T}S^{-1}$, calculada resolviendo el sistema lineal sin invertir $S$, y la forma de Joseph. Si falta un canal se eliminan sus filas de $H$, $R$ y $z$; si faltan todos, sólo se predice. Se registran las innovaciones, $S_k$, el NIS y la diagonal de $P_k$, y se cuenta como falla numérica cualquier $P$ no finita o no definida positiva.
+
+\textbf{PF \emph{bootstrap}.} Se sortean $N$ estados iniciales de $\mathcal N(x_0,P_0)$ con pesos $1/N$ y se propagan con $F_kx+B_{\Delta}u+w$, $w\sim\mathcal N(0,Q_k)$ (la misma $Q_k$ del KF evaluada en la media ponderada). Los log-pesos se actualizan con la verosimilitud gaussiana de los canales presentes: se resta el máximo antes de exponenciar y normalizar. La media y los percentiles 2,5/97,5 ponderados de $T_p$ se calculan antes de remuestrear. Se remuestrea sistemáticamente si $N_\text{eff}<N/2$; sin mediciones sólo se propaga y se conservan los pesos. Si todas las verosimilitudes son prácticamente nulas (log-verosimilitud máxima $<-50$, es decir, ninguna partícula está a menos de unas 10 desviaciones), la medición es incompatible con toda la nube: no se actualiza, se conservan los pesos y se registra el evento, para no colapsar a una partícula arbitraria. El error sistemático se suma al intervalo con la misma varianza \emph{consider} del KF, porque ambos usan el mismo modelo lineal. Como intento de corrección se evaluó además un PF regularizado (PF-R) con núcleo de Liu–West tras cada remuestreo.
+
+\section{Resultados en prueba (semillas 201–205)}
+La Tabla~\ref{tab:comp} es la comparación única de métodos y escenarios. El ancho y la cobertura se refieren al intervalo del 95\,\% de $T_p$. Se separa la operación estable (puerta cerrada $\ge10$\,min) de la perturbada. El costo es el tiempo de cómputo por muestra en Python/NumPy. La lectura ingenua usa la RTD como aproximación de $T_p$ con su incertidumbre total ($\pm\SI{0,54}{\celsius}$); estima otra magnitud y por eso su error incluye la oscilación del termostato y la diferencia física aire–producto.
+
+\begin{table}[!htb]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Comparación en prueba: RMSE, sesgo y ancho en \si{\celsius}; coberturas en \%; costo en ms por muestra; fallas numéricas / eventos sin verosimilitud (suma de 5 semillas).}\label{tab:comp}
+\begin{tabular}{llcccccccc}
+\toprule
+Escenario & Método & RMSE & Sesgo & Ancho & Cob. & Cob. estable & Cob. pert. & ms/muestra & Fallas/sin ver.\\\midrule
+\tabla{t3_comparacion}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{figuras/f1_falla.pdf}
+\caption{Falla de refrigeración (semilla 201). (a) $T_p$ verdadera, KF con su intervalo del 95\,\%, PF con 1000 partículas y lectura ingenua; la línea punteada es el límite auxiliar de \SI{-24}{\celsius}. (b) KF: desviación empírica de las innovaciones frente a $\sqrt{S}$ (RTD y pared), $\sqrt{P_{pp}}$ y la parte sistemática de $T_p$. (c) Tamaño efectivo del PF y umbral $N/2$.}\label{fig:falla}
+\end{figure}
+
+\textbf{Kalman.} En nominal, puerta oculta y pérdida el KF tiene RMSE de \SI{0,12}{\celsius}, sesgo de $+\SI{0,09}{\celsius}$ y cobertura de 100\,\%, conservadora en parte porque la cota sistemática cubre el peor caso. Conocer la puerta casi no aporta: con $\kappa_a$ alto el aire queda determinado por la medición, y el efecto de una apertura en $T_p$ es menor que \SI{0,02}{\celsius}. En la pérdida de 10\,min, $P_{aa}$ crece mientras se predice y vuelve a su nivel con la primera medición (Fig.~\ref{fig:perd}a). El intervalo de $T_p$ apenas se ensancha porque el producto evoluciona con una constante de 2,3\,h (Fig.~\ref{fig:perd}b). La falla es el caso exigente: con $q_c=0$, la diferencia aire–producto llega a \SI{6}{\celsius} y el error paramétrico de $G_{ap}/C_p$ produce un sesgo de $+\SI{0,12}{\celsius}$; la cobertura baja a 87,7\,\% (98,9\,\% en desarrollo). Se informa tal cual, sin reajustar con prueba. Las innovaciones confirman el diagnóstico (Fig.~\ref{fig:falla}b). En pared la desviación empírica supera a $\sqrt{S}$ porque el sesgo fijo no está en $R$ (NIS 1,3–1,5). En la RTD, $\sqrt{S}$ supera ampliamente la dispersión real (NIS 0,09–0,32): es el costo deliberado de $\kappa_a$ alto, que desacopla $T_p$ del balance del aire. No hubo fallas numéricas.
+
+\textbf{Partículas.} El PF tiene un RMSE comparable al del KF y ligeramente menor en la falla (\SI{0,18}{} frente a \SI{0,21}{\celsius}), porque omite los $\approx200$ datos incompatibles en los que el KF acumula su sesgo. Sin embargo, su cobertura es baja: remuestrea en el 89–100\,\% de las muestras con $N_\text{eff}$ mediano de 55 ($N=200$) y 270 ($N=1000$) (Fig.~\ref{fig:falla}c). La causa es que $Q_{aa}$ grande dispersa el aire varios grados y la medición, mucho más precisa, conserva pocas partículas. $T_p$, con ruido de proceso diminuto, hereda la genealogía de esas pocas partículas y su dispersión colapsa (en una prueba de diagnóstico, de \SI{0,15}{\celsius} a \SI{0,005}{\celsius} en 3\,h). Pasar de 200 a 1000 partículas mejora la cobertura de 55–73 a 67–78\,\%, pero no la recupera. La regularización de Liu–West no corrigió el problema (en nominal empeoró): conserva la covarianza en cada paso, pero la estima con pocas partículas efectivas y la deriva persiste. El PF cuesta 1,3 a 2,7 veces más que el KF por muestra.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{figuras/f2_perdida_puerta.pdf}
+\caption{(a–b) Pérdida de todas las mediciones durante 10\,min desde la hora 6 (franja gris): aire y producto. (c) Puerta oculta: ninguno de los filtros recibe las aperturas (líneas grises).}\label{fig:perd}
+\end{figure}
+
+\textbf{Alarmas.} Se clasifica el intervalo de $T_p$ respecto a $[-50,-15]$\,\si{\celsius}: \emph{dentro} si queda completo en el rango, \emph{fuera confirmado} si queda completo fuera por un mismo extremo, \emph{indeterminado} si cruza un límite. Una falsa alarma es un \emph{fuera} con producto realmente dentro, una omisión es un \emph{dentro} con producto realmente fuera, y la demora se mide desde la primera salida real hasta el primer \emph{fuera}. En prueba el producto nunca salió del rango (máximo \SI{-22,1}{\celsius}), y KF y PF clasificaron el 100\,\% de las muestras como \emph{dentro}, sin falsas alarmas. La lectura ingenua del aire sí produjo 120 falsas alarmas en la falla, porque el aire supera \SI{-15}{\celsius} mientras el producto no. Para ejercitar la lógica se usó un límite auxiliar de \SI{-24}{\celsius}, que $T_p$ cruza en la falla (Tabla~\ref{tab:al}). Ese límite no es de la guía.
+
+\begin{table}[!htb]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Alarmas en prueba. Rango real $[-50,-15]$: \% dentro, falsas alarmas (FA) y omisiones (Om.) en muestras. Límite auxiliar $T_p\le\SI{-24}{\celsius}$: \% indeterminado, FA, Om., trayectorias que salen y demora media.}\label{tab:al}
+\begin{tabular}{llccccccccc}
+\toprule
+ & & \multicolumn{3}{c}{Rango $[-50,-15]$} & \multicolumn{5}{c}{Límite auxiliar \SI{-24}{\celsius}}\\\cmidrule(lr){3-5}\cmidrule(lr){6-10}
+Escenario & Método & Dentro & FA & Om. & Indet. & FA & Om. & Tray. fuera & Demora (min)\\\midrule
+\tabla{t4_alarmas}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Con el límite auxiliar, el KF no tiene omisiones, confirma la salida 11,6\,min después del cruce y produce 189 muestras de falsa alarma por su sesgo positivo. El PF no produce falsas alarmas, pero sí 7 omisiones (intervalos demasiado estrechos) y confirma más tarde (15,4\,min). La lectura del aire es inútil como alarma de producto: produce 2202 falsas alarmas y 4216 omisiones. En los dos filtros la incertidumbre crece con la falla: el KF pasa de \SI{0,60}{} a \SI{0,70}{\celsius} de ancho medio y la parte sistemática domina después de la hora 4 (Fig.~\ref{fig:falla}b).
+
+\section{Conclusiones}
+\begin{itemize}
+\item En este problema lineal y gaussiano, con incertidumbre paramétrica, conviene el KF: es exacto para el modelo, cuesta unos 0,1\,ms por muestra, cumple la meta de \SI{2}{\celsius} con intervalos de 0,6–0,7\,\si{\celsius} y su cobertura es nominal o conservadora salvo en la falla (87,7\,\%).
+\item La observabilidad de $T_p$ es débil. El paso decisivo fue no confiar en el balance del aire ($\kappa_a$ alto, justificado por el error paramétrico correlacionado) y declarar el sesgo de medición como término \emph{consider} en vez de esconderlo en $R$.
+\item El PF bootstrap iguala la exactitud pero no la incertidumbre: con estados casi deterministas y mediciones precisas sufre empobrecimiento, y más partículas sólo lo mitigan. Convendría si el modelo fuera no lineal (por ejemplo, con el modo de puerta como estado discreto) y con una propuesta mejor (óptima o Rao–Blackwell).
+\item Ante datos ausentes, ambos filtros predicen y su covarianza crece de forma visible en el aire. El producto, por su inercia, apenas lo nota.
+\item Mejoras: estimar un estado de perturbación térmica o los parámetros en línea, y calibrar en sitio el sesgo del aire, que hoy domina el intervalo de $T_p$.
+\end{itemize}
+
+\noindent\textbf{Reproducibilidad y aportes.} \texttt{python experimentos.py} regenera los datos (llamando al simulador con \texttt{--seed} y \texttt{--scenario}), el ajuste en desarrollo, \texttt{config.json}, las tablas, las figuras y \texttt{resumen.json} en unos 3,5\,min (Python 3.10+, NumPy, SciPy, Matplotlib). Semillas: desarrollo 101–105, prueba 201–205; las partículas usan la semilla $1000s+N$. Aportes: \pend{Integrante 1: \ldots}; \pend{Integrante 2: \ldots}; \pend{Integrante 3: \ldots} (ver commits de la rama \texttt{examen-3}).
+
+\noindent\textbf{Uso de IA.} Se usó Claude (Anthropic) como apoyo en la estructura del código, la depuración y la redacción. El grupo verificó la discretización (con \texttt{expm} y frente al simulador con \texttt{--dt 0.5}), comprobó el PF contra el KF en predicción pura (dispersiones iguales) y puede explicar cada paso.
+
+{\footnotesize\noindent\textbf{Referencias.} [1] G. A. Holguín L., \emph{Separata: modelo del congelador} y \emph{Simulador de referencia para el examen 3}, SAM 2026-2, UTP. [2] D. Simon, \emph{Optimal State Estimation}, Wiley, 2006. [3] A. Doucet, N. de Freitas, N. Gordon, \emph{Sequential Monte Carlo Methods in Practice}, Springer, 2001. [4] J. Liu, M. West, ``Combined parameter and state estimation in simulation-based filtering'', 2001.}
+\end{document}
