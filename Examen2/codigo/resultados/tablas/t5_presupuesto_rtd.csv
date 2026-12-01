@@ -1,0 +1,6 @@
+Fuente,Distribución,Sorteo,Sensibilidad,Contrib. °C,%
+sesgo del canal,U ±0,3 °C,por trayectoria,1,0.173,39
+ruido por muestra,N(0; 0,15 °C),por muestra,1,0.150,30
+R0,U ±0,1 %,por trayectoria,2.35,0.136,24
+α,U ±0,5 %,por trayectoria,-6.49e+03,0.072,7
+cuantización,U ±LSB/2,por muestra,285,0.004,0

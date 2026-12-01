@@ -1,0 +1,4 @@
+Condición,Ciclo útil %,Tp máx P50,Tp máx P95,Error MC P95,P(excursión),Tiempo fuera (min)
+nominal,19.1,-24.91,-24.86,0.003,0 (< 0.0037),0
+fuga doble,22.1,-24.92,-24.87,0.003,0 (< 0.0037),0
+falla 2 h,18.4,-23.12,-22.67,0.029,0 (< 0.0037),0

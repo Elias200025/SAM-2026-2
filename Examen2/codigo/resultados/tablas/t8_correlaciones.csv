@@ -1,0 +1,6 @@
+Correlación,rho,u con correlación,u si se ignora
+RTD: $\hat R_0$–$\hat\alpha$ del mismo ajuste,+0.913,0.0285,0.0945
+NTC: $\ln\hat R_{25}$–$\hat\beta$ del mismo ajuste,-0.964,0.0407,0.2151
+Errores RTD–NTC tras calibrar con los mismos baños (patrón común),+0.350,--,--
+RTD sin calibrar: media de 10 muestras (sesgo y tolerancias fijos),1 (sistem.),0.249,0.090
+$V_\text{ref}$ común a divisor y ADC (1\,\% de dispersión),+1,0.0000,--
