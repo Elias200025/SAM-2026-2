@@ -6,7 +6,7 @@ commits propios e identificables, así que repartan los commits (ver el paso 4).
 
 ## 1. Crear el repositorio
 En GitHub (cuenta `Elias200025` u otra del grupo): **New repository**, por ejemplo
-`SAM-2026-2-congelador`, público o con el docente invitado, sin README. Agreguen a los
+`SAM-2026-2`, público o con el docente invitado, sin README. Agreguen a los
 compañeros en *Settings → Collaborators*.
 
 ## 2. Rama `examen-2`
@@ -16,7 +16,7 @@ git init
 git checkout -b examen-2
 git add Examen2/codigo Examen2/informe GUIA_REPOSITORIO.md
 git commit -m "Examen 2: gemelo, cadena de medición e incertidumbre"
-git remote add origin https://github.com/Elias200025/SAM-2026-2-congelador.git
+git remote add origin https://github.com/Elias200025/SAM-2026-2.git
 git push -u origin examen-2
 ```
 El ID del commit que va en el informe y en Classroom se obtiene con `git log -1 --format=%H`.
