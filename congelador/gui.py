@@ -327,6 +327,10 @@ class CongeladorApp(ttk.Frame):
         )
         self.canvas_p2 = FigureCanvasTkAgg(self.fig_p2, master=plot_frame)
         self.canvas_p2.get_tk_widget().grid(row=0, column=0, sticky="nsew")
+        toolbar_frame_p2 = ttk.Frame(plot_frame)
+        toolbar_frame_p2.grid(row=1, column=0, sticky="ew")
+        self.toolbar_p2 = NavigationToolbar2Tk(self.canvas_p2, toolbar_frame_p2)
+        self.toolbar_p2.update()
 
         res = ttk.LabelFrame(tab, text="Resumen Paso 2", padding=10)
         res.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(10, 0))
@@ -484,6 +488,10 @@ class CongeladorApp(ttk.Frame):
         self.fig_p3 = Figure(figsize=(8.8, 5.4), dpi=100)
         self.canvas_p3 = FigureCanvasTkAgg(self.fig_p3, master=plot_frame)
         self.canvas_p3.get_tk_widget().grid(row=0, column=0, sticky="nsew")
+        toolbar_frame_p3 = ttk.Frame(plot_frame)
+        toolbar_frame_p3.grid(row=1, column=0, sticky="ew")
+        self.toolbar_p3 = NavigationToolbar2Tk(self.canvas_p3, toolbar_frame_p3)
+        self.toolbar_p3.update()
 
         res = ttk.LabelFrame(tab, text="Resolución ADC y validación en baños [-35, -25, -15] °C", padding=10)
         res.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(10, 0))
