@@ -23,7 +23,7 @@ from . import gemelo as gm
 from . import medicion as me
 from . import incertidumbre as inc
 
-RAIZ = Path(__file__).resolve().parents[1] / "resultados"
+RAIZ = Path(__file__).resolve().parents[1]
 FIG, TAB = RAIZ / "figuras", RAIZ / "tablas"
 SEM_DES, SEM_PRU = (101, 102, 103, 104, 105), (201, 202, 203, 204, 205)
 POR_SEMILLA = 160                 # 5 semillas × 160 = 800 trayectorias
